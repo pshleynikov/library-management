@@ -19,4 +19,10 @@ public interface BookService {
     List<Book> findByTitleContaining(String title);
 
     List<Book> findByAuthorId(Long authorId);
+
+    List<Book> findAvailableBooks();
+
+    Optional<Book> findByIsbn(String isbn);
+
+    List<Book> findOverdueBooks();
 }

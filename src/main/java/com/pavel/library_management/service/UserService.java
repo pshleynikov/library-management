@@ -11,9 +11,12 @@ public interface UserService {
 
     Optional<User> findById(Long id);
 
+    Optional<User> findByEmail(String email);
+
     User save(User user);
 
     void deleteById(Long id);
 
-    Optional<User> findByEmail(String email);
+    // новый метод практики 2
+    boolean existsByEmail(String email);
 }

@@ -1,7 +1,8 @@
-package com.pavel.library_management.service;
+package com.pavel.library_management.service.impl;
 
 import com.pavel.library_management.entity.User;
 import com.pavel.library_management.repository.UserRepository;
+import com.pavel.library_management.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
+
+    @Override
     @Transactional
     public User save(User user) {
         return userRepository.save(user);
@@ -41,7 +47,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Optional<User> findByEmail(String email) {
-        return userRepository.findByEmail(email);
+    public boolean existsByEmail(String email) {
+        return userRepository.existsByEmail(email);
     }
 }

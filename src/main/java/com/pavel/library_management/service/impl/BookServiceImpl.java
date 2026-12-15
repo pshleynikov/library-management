@@ -1,8 +1,9 @@
-package com.pavel.library_management.service;
+package com.pavel.library_management.service.impl;
 
 
 import com.pavel.library_management.entity.Book;
 import com.pavel.library_management.repository.BookRepository;
+import com.pavel.library_management.service.BookService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,21 @@ public class BookServiceImpl implements BookService {
 
     public BookServiceImpl(BookRepository bookRepository) {
         this.bookRepository = bookRepository;
+    }
+
+    @Override
+    public List<Book> findAvailableBooks() {
+        return bookRepository.findByAvailableCopiesGreaterThan(0);
+    }
+
+    @Override
+    public Optional<Book> findByIsbn(String isbn) {
+        return bookRepository.findByIsbn(isbn);
+    }
+
+    @Override
+    public List<Book> findOverdueBooks() {
+        return bookRepository.findOverdueBooks();
     }
 
     @Override
