@@ -1,6 +1,6 @@
 package com.pavel.library_management.service;
 
-
+import com.pavel.library_management.dto.CreateBookDTO;
 import com.pavel.library_management.entity.Book;
 
 import java.util.List;
@@ -25,4 +25,9 @@ public interface BookService {
     Optional<Book> findByIsbn(String isbn);
 
     List<Book> findOverdueBooks();
+
+    // новые методы практики 3
+    Book create(CreateBookDTO dto);
+
+    Book update(Long id, CreateBookDTO dto);
 }
