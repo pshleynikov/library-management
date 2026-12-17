@@ -1,179 +1,182 @@
 # Library Management
 
-Учебный проект: серверная часть системы управления библиотекой на Spring Boot.
-Практическая работа №1: создание проекта и базовых классов.
+REST API для системы управления библиотекой: каталог книг, авторы и категории, пользователи с ролями, выдача и возврат книг. Учебный проект СПбГЭТУ «ЛЭТИ» (кафедра САПР), разработан поэтапно за пять практических работ.
 
-## Стек
+## Возможности
 
-- Java 21
-- Spring Boot 4.1.2 (Spring Web, Spring Data JPA, Validation, DevTools)
-- PostgreSQL 16
-- Hibernate (JPA)
-- Maven
-- Lombok
+- Каталог книг: CRUD, поиск по названию без учёта регистра, список доступных книг.
+- Авторы и категории.
+- Пользователи: регистрация, роли `USER` и `ADMIN`, пароли хранятся в виде BCrypt-хеша.
+- Выдача и возврат книг: контроль количества доступных экземпляров, запрет повторной выдачи одной книги одному пользователю, срок по умолчанию 14 дней, учёт просроченных выдач.
+- Аутентификация по email и паролю, сессия, разграничение доступа по ролям.
+- Единый формат ошибок и валидация входных данных.
+- 79 автоматических тестов (unit, репозитории, integration).
 
-## Возможности на текущем этапе
+## Технологии
 
-- Доменная модель: книги, авторы, категории, пользователи, выдачи книг
-- Автоматическое создание таблиц в БД на основе сущностей
-- Репозитории на Spring Data JPA
-- Слой сервисов для книг и пользователей (интерфейсы и реализации)
-- Демонстрационный компонент, который при запуске создаёт тестовые данные
+| Область | Инструменты |
+|---|---|
+| Язык и платформа | Java 21, Spring Boot 4.1.2 |
+| Данные | Spring Data JPA, Hibernate, PostgreSQL 16 |
+| Безопасность | Spring Security, BCrypt |
+| Валидация | Jakarta Bean Validation |
+| Сборка | Maven (Maven Wrapper) |
+| Тесты | JUnit 5, Mockito, MockMvc, Spring Security Test, H2 |
+| Прочее | Lombok |
 
+## Архитектура
 
-## Структура проекта
+Классическая слоистая архитектура:
 
 ```
-src/main/java/com/pavel/library_management/
-├── LibraryManagementApplication.java   # точка входа
-├── controller/                         # REST-контроллеры (в разработке)
-├── service/                            # бизнес-логика
-│   ├── BookService.java
-│   ├── BookServiceImpl.java
-│   ├── UserService.java
-│   └── UserServiceImpl.java
-├── repository/                         # доступ к данным (Spring Data JPA)
-├── entity/                             # JPA-сущности
-├── dto/                                # объекты передачи данных (в разработке)
-└── config/                             # конфигурация, DemoDataRunner
+controller  ->  service  ->  repository  ->  PostgreSQL
+    |              |
+   DTO         entity + исключения
 ```
 
-## Доменная модель
+- `controller`: REST-контроллеры, принимают и отдают DTO, сущности наружу не выходят.
+- `service`: интерфейсы и реализации, вся бизнес-логика и транзакции.
+- `repository`: интерфейсы Spring Data JPA.
+- `entity`: JPA-сущности `Book`, `Author`, `Category`, `User`, `Loan`, перечисления `Role` и `LoanStatus`.
+- `dto`: объекты запросов и ответов (пароль в ответы не попадает).
+- `exception`: `ResourceNotFoundException` (404), `DuplicateResourceException` (409), `BusinessRuleException` (409) и `GlobalExceptionHandler`.
+- `config`: `SecurityConfig`, `CustomUserDetailsService`, `DataLoader` (тестовые данные).
 
-| Сущность | Таблица | Описание |
-|---|---|---|
-| `Category` | `categories` | Категория книг |
-| `Author` | `authors` | Автор |
-| `Book` | `books` | Книга (ISBN уникальный) |
-| `User` | `users` | Пользователь библиотеки (email уникальный) |
-| `Loan` | `loans` | Выдача книги пользователю |
-| `LoanStatus` | поле `loans.status` | Статус выдачи: `ACTIVE`, `RETURNED`, `OVERDUE` |
-
-Связи:
-
-- Автор → Книги: один ко многим
-- Категория → Книги: один ко многим
-- Пользователь → Выдачи: один ко многим
-- Книга → Выдачи: один ко многим
-
-Каскадное удаление не используется, чтобы при удалении автора или категории не пропадали книги.
-
-### ER-диаграмма
-
-```mermaid
-erDiagram
-    AUTHORS ||--o{ BOOKS : writes
-    CATEGORIES ||--o{ BOOKS : contains
-    USERS ||--o{ LOANS : takes
-    BOOKS ||--o{ LOANS : "is loaned in"
-
-    AUTHORS {
-        bigint id PK
-        varchar first_name
-        varchar last_name
-        date birth_date
-        varchar biography
-    }
-    CATEGORIES {
-        bigint id PK
-        varchar name UK
-        varchar description
-    }
-    BOOKS {
-        bigint id PK
-        varchar title
-        varchar isbn UK
-        date publication_date
-        int available_copies
-        bigint author_id FK
-        bigint category_id FK
-    }
-    USERS {
-        bigint id PK
-        varchar email UK
-        varchar password
-        varchar first_name
-        varchar last_name
-        timestamp created_at
-    }
-    LOANS {
-        bigint id PK
-        bigint book_id FK
-        bigint user_id FK
-        timestamp loan_date
-        timestamp due_date
-        timestamp return_date
-        varchar status
-    }
-```
-
-## Запуск
+## Быстрый старт
 
 ### Требования
 
 - JDK 21
-- PostgreSQL 14 или новее
-- Git
+- PostgreSQL 16
 
-### 1. Клонировать репозиторий
-
-```bash
-git clone https://github.com/pavel812bigtech/library-management.git
-cd library-management
-```
-
-### 2. Создать базу данных
-
-```bash
-sudo -u postgres psql
-```
+### 1. База данных
 
 ```sql
-CREATE USER library WITH PASSWORD 'library';
+CREATE USER library WITH PASSWORD '<ваш_пароль>';
 CREATE DATABASE library_db OWNER library;
-\q
 ```
 
-### 3. Проверить настройки подключения
+### 2. Настройки
 
-Файл `src/main/resources/application.properties`:
+В `src/main/resources/application.properties` укажите свои параметры подключения:
 
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/library_db
 spring.datasource.username=library
-spring.datasource.password=library
+spring.datasource.password=<ваш_пароль>
 ```
 
+Таблицы создаются автоматически (`spring.jpa.hibernate.ddl-auto=update`).
 
-
-### 4. Запустить приложение
+### 3. Запуск
 
 ```bash
+git clone https://github.com/pshleynikov/library-management.git
+cd library-management
 ./mvnw spring-boot:run
 ```
 
-Либо из IntelliJ IDEA запустить класс `LibraryManagementApplication`.
+Приложение стартует на `http://localhost:8080`. Если база пустая, `DataLoader` создаёт демонстрационные данные: категории, авторов, книги и двух пользователей.
 
-После старта в консоли должны появиться строки:
+### Демо-пользователи
 
-```
-Found 5 JPA repository interfaces
-Started LibraryManagementApplication in ... seconds
-```
+| Email | Пароль | Роль |
+|---|---|---|
+| admin@library.com | password123 | ADMIN |
+| librarian@library.com | password123 | USER |
 
-При первом запуске Hibernate создаст таблицы, а `Test` добавит тестового автора и книгу и выведет результаты поиска в консоль.
+Эти учётные записи только для локальной разработки.
 
-Приложение доступно на порту 8080. Пока контроллеров нет, браузер вернёт страницу 404, это ожидаемо.
+## API
 
-## Полезные команды
+Авторизация: сначала `POST /api/auth/login`, дальше запросы выполняются в рамках сессии (cookie `JSESSIONID`).
+
+| Метод | Путь | Описание | Доступ |
+|---|---|---|---|
+| POST | `/api/auth/login` | Вход по email и паролю | все |
+| POST | `/api/auth/logout` | Выход | все |
+| POST | `/api/users` | Регистрация (роль всегда `USER`) | все |
+| GET, PUT, DELETE | `/api/users`, `/api/users/{id}` | Управление пользователями | ADMIN |
+| GET | `/api/books`, `/api/books/{id}` | Список и получение книги | авторизованные |
+| GET | `/api/books/search?title=` | Поиск по названию | авторизованные |
+| GET | `/api/books/available` | Книги с доступными экземплярами | авторизованные |
+| POST, PUT, DELETE | `/api/books`, `/api/books/{id}` | Создание, изменение, удаление книги | ADMIN |
+| GET, POST, PUT, DELETE | `/api/authors`, `/api/categories` | Авторы и категории (чтение: авторизованные, изменение: ADMIN) | см. таблицу |
+| GET, POST | `/api/loans`, `/api/loans/{id}` | Просмотр и оформление выдачи | авторизованные |
+| PUT | `/api/loans/{id}/return` | Возврат книги | авторизованные |
+
+### Коды ответов
+
+| Код | Когда |
+|---|---|
+| 200, 201, 204 | Успех, создание, удаление |
+| 400 | Ошибка валидации входных данных |
+| 401 | Не выполнен вход или неверный email или пароль |
+| 403 | Недостаточно прав |
+| 404 | Сущность не найдена |
+| 409 | Дубликат (ISBN, email) или нарушение бизнес-правила (нет свободных копий, книга уже выдана) |
+
+Пример запроса:
 
 ```bash
-./mvnw clean package      # сборка проекта
-./mvnw test               # запуск тестов
-./mvnw clean              # удалить папку target
+curl -c cookies.txt -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@library.com","password":"password123"}'
+
+curl -b cookies.txt http://localhost:8080/api/books
 ```
 
+## Тестирование
+
+```bash
+./mvnw test
+```
+
+Тесты идут на отдельном профиле `test` с in-memory БД H2, рабочая PostgreSQL не затрагивается. Каждый тест выполняется в транзакции с откатом.
+
+| Уровень | Что проверяется | Тестов |
+|---|---|---|
+| Unit (Mockito) | `BookService`, `UserService`, `LoanService` | 36 |
+| Репозитории (H2) | Запросы `BookRepository`, `UserRepository`, `LoanRepository` | 15 |
+| Integration (MockMvc) | Контроллеры вместе с Security, валидацией и обработкой ошибок | 27 |
+| Контекст | Загрузка приложения | 1 |
+| **Итого** | | **79** |
+
+## Структура проекта
+
+```
+src/
+├── main/
+│   ├── java/com/pavel/library_management/
+│   │   ├── config/
+│   │   ├── controller/
+│   │   ├── dto/
+│   │   ├── entity/
+│   │   ├── exception/
+│   │   ├── repository/
+│   │   └── service/
+│   └── resources/application.properties
+└── test/
+    ├── java/com/pavel/library_management/
+    │   ├── controller/
+    │   ├── repository/
+    │   └── service/
+    └── resources/application-test.properties
+```
+
+## История разработки
+
+Каждый этап зафиксирован тегом:
+
+| Тег | Содержание |
+|---|---|
+| [practice-1](https://github.com/НИК/library-management/tree/practice-1) | Проект, JPA-сущности, связи |
+| [practice-2](https://github.com/НИК/library-management/tree/practice-2) | Репозитории, сервисный слой, начальные данные |
+| [practice-3](https://github.com/НИК/library-management/tree/practice-3) | DTO, REST-контроллеры, валидация, обработка ошибок |
+| [practice-4](https://github.com/НИК/library-management/tree/practice-4) | Spring Security, роли, аутентификация |
+| [practice-5](https://github.com/НИК/library-management/tree/practice-5) | Unit- и integration-тесты |
 
 ## Автор
 
-Павел, `4354`, СПбГЭТУ «ЛЭТИ»
+ФИО, группа 4354, СПбГЭТУ «ЛЭТИ», кафедра САПР.
+Преподаватель: Кулагин М.В.
