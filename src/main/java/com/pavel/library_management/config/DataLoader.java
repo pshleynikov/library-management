@@ -3,12 +3,14 @@ package com.pavel.library_management.config;
 import com.pavel.library_management.entity.Author;
 import com.pavel.library_management.entity.Book;
 import com.pavel.library_management.entity.Category;
+import com.pavel.library_management.entity.Role;
 import com.pavel.library_management.entity.User;
 import com.pavel.library_management.repository.AuthorRepository;
 import com.pavel.library_management.repository.BookRepository;
 import com.pavel.library_management.repository.CategoryRepository;
 import com.pavel.library_management.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -16,19 +18,24 @@ import java.time.LocalDate;
 @Component
 public class DataLoader implements CommandLineRunner {
 
+    private static final String TEST_PASSWORD = "password123";
+
     private final AuthorRepository authorRepository;
     private final CategoryRepository categoryRepository;
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public DataLoader(AuthorRepository authorRepository,
                       CategoryRepository categoryRepository,
                       BookRepository bookRepository,
-                      UserRepository userRepository) {
+                      UserRepository userRepository,
+                      PasswordEncoder passwordEncoder) {
         this.authorRepository = authorRepository;
         this.categoryRepository = categoryRepository;
         this.bookRepository = bookRepository;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -67,8 +74,14 @@ public class DataLoader implements CommandLineRunner {
         onegin.setCategory(fiction);
         bookRepository.save(onegin);
 
-        userRepository.save(new User("admin@library.com", "admin123", "Администратор", "Системы"));
-        userRepository.save(new User("librarian@library.com", "librarian123", "Библиотекарь", "Главный"));
+        User admin = new User("admin@library.com", passwordEncoder.encode(TEST_PASSWORD),
+                "Администратор", "Системы");
+        admin.setRole(Role.ADMIN);
+        userRepository.save(admin);
+
+        User librarian = new User("librarian@library.com", passwordEncoder.encode(TEST_PASSWORD),
+                "Библиотекарь", "Главный");
+        userRepository.save(librarian);
 
         System.out.println("Тестовые данные загружены успешно!");
     }

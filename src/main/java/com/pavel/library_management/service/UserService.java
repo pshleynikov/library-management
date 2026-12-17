@@ -1,5 +1,7 @@
 package com.pavel.library_management.service;
 
+import com.pavel.library_management.dto.CreateUserDTO;
+import com.pavel.library_management.dto.UpdateUserDTO;
 import com.pavel.library_management.entity.User;
 
 import java.util.List;
@@ -13,10 +15,11 @@ public interface UserService {
 
     Optional<User> findByEmail(String email);
 
-    User save(User user);
+    boolean existsByEmail(String email);
+
+    User create(CreateUserDTO dto);
+
+    User update(Long id, UpdateUserDTO dto);
 
     void deleteById(Long id);
-
-    // новый метод практики 2
-    boolean existsByEmail(String email);
 }

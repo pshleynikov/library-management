@@ -16,6 +16,10 @@ import java.util.List;
 @NoArgsConstructor
 public class User {
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.USER;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
